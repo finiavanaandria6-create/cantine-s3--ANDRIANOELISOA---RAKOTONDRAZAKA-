@@ -16,7 +16,8 @@ Une ligne par tâche (ou par correction importante).
 | 2026-12-18 | T2 : validations R1 (nom, couverts, menu) et R2 (dates et durée) | c72ddde | N1-06, N1-09, N1-10, N1-11, N1-13 et N1-14 | Relecture croisée de T2 à faire |
 | 2026-12-18 | T4 : tests du code d'Orima pour R3 et R4 | 4d83ff6  | N1-15 à N1-24 : réussis | Testé par Sandaniaina : délai de préparation, capacité journalière, annulation ignorée et capacité sur plusieurs jours. Orima doit encore tester T1/T2 et noter sa relecture dans son journal. |
 | 2026-12-18 | T5 : relecture du calcul R5, R6 et R7 d'Orima | 43229eb | N2-01 à N2-09 : réussis, montants conformes aux résultats attendus | Relu et testé par Sandaniaina; prix de base, majoration, remise et arrondi vérifiés |
-| 2026-12-18 | T6 : route `POST /annuler/@id` et règle R8 | À compléter après commit | N2-10 à N2-19 : réussis | Testé par Sandaniaina : remboursements 100 %, 50 % et 0 %, refus si déjà commencé, déjà annulé ou id inconnu |
+| 2026-12-18 | T6 : route `POST /annuler/@id` et règle R8 | 1d5c231 | N2-10 à N2-19 : réussis | Testé par Sandaniaina : remboursements 100 %, 50 % et 0 %, refus si déjà commencé, déjà annulé ou id inconnu |
+| 2026-12-18 | T7 : essais du code de prix T5 d'Orima et réponses aux questions du niveau 2 | À compléter après commit | N2-01 à N2-09 : réussis, tous les montants conformes | Sandaniaina a testé T5; Orima doit encore confirmer les essais de T6 et noter cette relecture dans son journal |
 
 ## Difficultés rencontrées
 

@@ -93,6 +93,6 @@ Cherchez une méthode avec `intdiv` ou avec `%` (le reste de la division), puis 
 
 ### Niveau 2
 
-1. 
-2. 
-3. 
+1. En PHP, `0.1 + 0.2 == 0.3` donne `false`, car les nombres à virgule flottante sont représentés en binaire avec une précision limitée. Pour l'argent, les petits écarts d'arrondi peuvent s'accumuler; garder des montants entiers en Ariary et utiliser `intdiv` évite ces erreurs.
+2. En gardant la ligne avec `statut = 'annulee'`, on conserve notamment le montant d'origine, la date d'annulation et le montant remboursé. Ces informations permettent de garder une trace de l'opération et de vérifier le remboursement; la réservation annulée peut aussi être exclue de la disponibilité sans perdre son historique.
+3. Passer la date du jour en paramètre rend les tests reproductibles, car chaque essai utilise la date prévue même si l'horloge du serveur change. Cela permet aussi de vérifier facilement des dates limites et des écarts sans attendre un jour réel ni dépendre du fuseau horaire de la machine.
