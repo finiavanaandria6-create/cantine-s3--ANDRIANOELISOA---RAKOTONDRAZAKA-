@@ -22,7 +22,6 @@ Flight::route('GET /', function () {
     ]);
 });
 
-// Vos routes sont à ajouter ici, avant Flight::start() (voir ENONCE.md).
 Flight::route('POST /reserver', function () {
     $saisie = [
         'client' => trim((string) ($_POST['client'] ?? '')),
@@ -75,20 +74,66 @@ Flight::route('POST /reserver', function () {
     }
 
     if (!isset($message)) {
-    $requete = $pdo->prepare(
-        "INSERT INTO reservations
-            (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
-         VALUES
-            (:client, :menu, :couverts, :date_debut, :date_fin, 0, 'confirmee', :date_reservation)"
-    );
-    $requete->execute([
-        'client' => $saisie['client'],
-        'menu' => $saisie['menu'],
-        'couverts' => (int) $saisie['couverts'],
-        'date_debut' => $saisie['date_debut'],
-        'date_fin' => $saisie['date_fin'],
-        'date_reservation' => $dateJour,
-    ]);
+        $dateJourValide = preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $dateJour) === 1
+            && checkdate(
+                (int) substr($dateJour, 5, 2),
+                (int) substr($dateJour, 8, 2),
+                (int) substr($dateJour, 0, 4)
+            );
+
+        if (!$dateJourValide) {
+            $message = 'R3 : la date du jour doit être valide au format AAAA-MM-JJ.';
+            $type = 'erreur';
+        } else {
+            $jourCourant = new DateTimeImmutable($dateJour);
+            $joursAvantDebut = (int) $jourCourant->diff($debut)->format('%r%a');
+            if ($joursAvantDebut < 2) {
+                $message = 'R3 : le premier jour doit être au moins 2 jours après la date du jour.';
+                $type = 'erreur';
+            }
+        }
+    }
+
+    if (!isset($message)) {
+        $sommeConfirmees = $pdo->prepare(
+            "SELECT COALESCE(SUM(couverts), 0)
+             FROM reservations
+             WHERE statut = 'confirmee'
+               AND date_debut <= :jour_debut
+               AND date_fin >= :jour_fin"
+        );
+
+        for ($decalage = 0; $decalage < $duree; $decalage++) {
+            $jour = $debut->modify("+{$decalage} days")->format('Y-m-d');
+            $sommeConfirmees->execute([
+                'jour_debut' => $jour,
+                'jour_fin' => $jour,
+            ]);
+            $couvertsDejaReserves = (int) $sommeConfirmees->fetchColumn();
+
+            if ($couvertsDejaReserves + (int) $saisie['couverts'] > 120) {
+                $message = 'R4 : la capacité disponible est dépassée pour cette période.';
+                $type = 'erreur';
+                break;
+            }
+        }
+    }
+
+    if (!isset($message)) {
+        $requete = $pdo->prepare(
+            "INSERT INTO reservations
+                (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
+             VALUES
+                (:client, :menu, :couverts, :date_debut, :date_fin, 0, 'confirmee', :date_reservation)"
+        );
+        $requete->execute([
+            'client' => $saisie['client'],
+            'menu' => $saisie['menu'],
+            'couverts' => (int) $saisie['couverts'],
+            'date_debut' => $saisie['date_debut'],
+            'date_fin' => $saisie['date_fin'],
+            'date_reservation' => $dateJour,
+        ]);
         $message = 'Réservation enregistrée.';
         $type = 'succes';
         $saisie = [];
