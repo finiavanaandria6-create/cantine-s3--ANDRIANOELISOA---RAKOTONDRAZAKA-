@@ -180,4 +180,70 @@ Flight::route('POST /reserver', function () {
     ]);
 });
 
+Flight::route('POST /annuler/@id', function (string $id) {
+    $dateJour = (string) ($_POST['date_jour'] ?? '');
+    $pdo = Database::connexion();
+    $message = null;
+    $type = 'erreur';
+
+    $dateJourValide = preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $dateJour) === 1
+        && checkdate(
+            (int) substr($dateJour, 5, 2),
+            (int) substr($dateJour, 8, 2),
+            (int) substr($dateJour, 0, 4)
+        );
+
+    $requete = $pdo->prepare('SELECT * FROM reservations WHERE id = :id');
+    $requete->execute(['id' => $id]);
+    $reservation = $requete->fetch();
+
+    if (!$dateJourValide || $reservation === false || $reservation['statut'] !== 'confirmee') {
+        $message = 'R8 : cette réservation ne peut pas être annulée.';
+    } else {
+        $jourCourant = new DateTimeImmutable($dateJour);
+        $dateDebut = new DateTimeImmutable($reservation['date_debut']);
+        $ecart = (int) $jourCourant->diff($dateDebut)->format('%r%a');
+
+        if ($ecart < 0) {
+            $message = 'R8 : la réservation a déjà commencé.';
+        } else {
+            if ($ecart >= 7) {
+                $remboursement = (int) $reservation['montant'];
+            } elseif ($ecart >= 3) {
+                $remboursement = intdiv((int) $reservation['montant'], 2);
+            } else {
+                $remboursement = 0;
+            }
+
+            $miseAJour = $pdo->prepare(
+                "UPDATE reservations
+                 SET statut = 'annulee', date_annulation = :date_annulation, remboursement = :remboursement
+                 WHERE id = :id AND statut = 'confirmee'"
+            );
+            $miseAJour->execute([
+                'date_annulation' => $dateJour,
+                'remboursement' => $remboursement,
+                'id' => $id,
+            ]);
+
+            if ($miseAJour->rowCount() === 1) {
+                $message = 'Réservation annulée. Remboursement : '
+                    . number_format($remboursement, 0, '', ' ') . ' Ar.';
+                $type = 'succes';
+            } else {
+                $message = 'R8 : cette réservation ne peut pas être annulée.';
+            }
+        }
+    }
+
+    Flight::render('accueil', [
+        'reservations' => $pdo->query('SELECT * FROM reservations ORDER BY date_debut, id')->fetchAll(),
+        'menus' => $pdo->query('SELECT code, libelle, prix FROM menus ORDER BY prix')->fetchAll(),
+        'message' => $message,
+        'type' => $type,
+        'saisie' => [],
+        'dateJour' => $dateJour,
+    ]);
+});
+
 Flight::start();
