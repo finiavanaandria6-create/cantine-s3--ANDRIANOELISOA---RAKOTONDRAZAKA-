@@ -8,6 +8,27 @@ use App\Database;
 
 Flight::set('flight.views.path', __DIR__ . '/../views');
 
+function calculerMontantReservation(
+    int $couvertsParJour,
+    int $nombreJours,
+    int $prixCouvert,
+    int $ecartJours
+): int {
+    $nombreRepas = $couvertsParJour * $nombreJours;
+    $montantBase = $nombreRepas * $prixCouvert;
+    $montant = $montantBase;
+
+    if ($ecartJours >= 2 && $ecartJours <= 4) {
+        $montant += intdiv($montantBase * 10, 100);
+    }
+
+    if ($nombreRepas >= 100) {
+        $montant -= intdiv($montant * 10, 100);
+    }
+
+    return intdiv($montant + 99, 100) * 100;
+}
+
 // Page d'accueil : formulaire de réservation et liste des réservations.
 Flight::route('GET /', function () {
     $pdo = Database::connexion();
@@ -37,11 +58,12 @@ Flight::route('POST /reserver', function () {
     $couvertsValides = preg_match('/\A[0-9]+\z/', $saisie['couverts']) === 1
         && (int) $saisie['couverts'] >= 1
         && (int) $saisie['couverts'] <= 50;
-    $menuRequete = $pdo->prepare('SELECT COUNT(*) FROM menus WHERE code = :code');
+    $menuRequete = $pdo->prepare('SELECT prix FROM menus WHERE code = :code');
     $menuRequete->execute(['code' => $saisie['menu']]);
+    $prixCouvert = $menuRequete->fetchColumn();
 
     if ($nombreCaracteres === false || $nombreCaracteres < 1 || $nombreCaracteres > 40
-        || !$couvertsValides || (int) $menuRequete->fetchColumn() !== 1) {
+        || !$couvertsValides || $prixCouvert === false) {
         $message = 'R1 : vérifiez le nom, le menu et le nombre de couverts.';
         $type = 'erreur';
     } else {
@@ -120,11 +142,17 @@ Flight::route('POST /reserver', function () {
     }
 
     if (!isset($message)) {
+        $montant = calculerMontantReservation(
+            (int) $saisie['couverts'],
+            $duree,
+            (int) $prixCouvert,
+            $joursAvantDebut
+        );
         $requete = $pdo->prepare(
             "INSERT INTO reservations
                 (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
              VALUES
-                (:client, :menu, :couverts, :date_debut, :date_fin, 0, 'confirmee', :date_reservation)"
+                (:client, :menu, :couverts, :date_debut, :date_fin, :montant, 'confirmee', :date_reservation)"
         );
         $requete->execute([
             'client' => $saisie['client'],
@@ -132,9 +160,12 @@ Flight::route('POST /reserver', function () {
             'couverts' => (int) $saisie['couverts'],
             'date_debut' => $saisie['date_debut'],
             'date_fin' => $saisie['date_fin'],
+            'montant' => $montant,
             'date_reservation' => $dateJour,
         ]);
-        $message = 'Réservation enregistrée.';
+        $message = 'Réservation enregistrée. Montant : '
+            . number_format($montant, 0, '', ' ')
+            . ' Ar.';
         $type = 'succes';
         $saisie = [];
     }
