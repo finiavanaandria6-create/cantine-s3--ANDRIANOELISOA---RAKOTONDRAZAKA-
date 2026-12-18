@@ -23,5 +23,40 @@ Flight::route('GET /', function () {
 });
 
 // Vos routes sont à ajouter ici, avant Flight::start() (voir ENONCE.md).
+Flight::route('POST /reserver', function () {
+    $saisie = [
+        'client' => trim((string) ($_POST['client'] ?? '')),
+        'menu' => (string) ($_POST['menu'] ?? ''),
+        'couverts' => (string) ($_POST['couverts'] ?? ''),
+        'date_debut' => (string) ($_POST['date_debut'] ?? ''),
+        'date_fin' => (string) ($_POST['date_fin'] ?? ''),
+    ];
+    $dateJour = (string) ($_POST['date_jour'] ?? '');
+
+    $pdo = Database::connexion();
+    $requete = $pdo->prepare(
+        "INSERT INTO reservations
+            (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
+         VALUES
+            (:client, :menu, :couverts, :date_debut, :date_fin, 0, 'confirmee', :date_reservation)"
+    );
+    $requete->execute([
+        'client' => $saisie['client'],
+        'menu' => $saisie['menu'],
+        'couverts' => (int) $saisie['couverts'],
+        'date_debut' => $saisie['date_debut'],
+        'date_fin' => $saisie['date_fin'],
+        'date_reservation' => $dateJour,
+    ]);
+
+    Flight::render('accueil', [
+        'reservations' => $pdo->query('SELECT * FROM reservations ORDER BY date_debut, id')->fetchAll(),
+        'menus' => $pdo->query('SELECT code, libelle, prix FROM menus ORDER BY prix')->fetchAll(),
+        'message' => 'Réservation enregistrée.',
+        'type' => 'succes',
+        'saisie' => [],
+        'dateJour' => $dateJour,
+    ]);
+});
 
 Flight::start();
