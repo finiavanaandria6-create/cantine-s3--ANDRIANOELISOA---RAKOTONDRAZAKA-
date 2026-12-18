@@ -4,11 +4,10 @@
 
 | | Nom et prénom | Numéro d'étudiant | Identifiant GitHub ou GitLab |
 |---|---|---|---|
-| Étudiant A | | ETU | |
-| Étudiant B | | ETU | |
+| Étudiant A |ANDRIANOELISOA Sandaniaina Finiavana | ETU4717 |finiavanaandria6-create |
+| Étudiant B |RAKOTONDRAZAKA Orima Mijoro | ETU4862 |ETU004862 |
 
-Adresse du dépôt public : 
-
+Adresse du dépôt public : https://github.com/finiavanaandria6-create/cantine-s3--ANDRIANOELISOA---RAKOTONDRAZAKA-.git
 ---
 
 ## Aide-mémoire
@@ -88,9 +87,9 @@ Cherchez une méthode avec `intdiv` ou avec `%` (le reste de la division), puis 
 
 ### Niveau 1
 
-1. 
-2. 
-3. 
+1. Les contrôles du navigateur servent surtout à aider l'utilisateur; ils peuvent être contournés en envoyant directement une requête HTTP ou en modifiant les champs. Le serveur doit donc vérifier lui-même toutes les valeurs avant de les enregistrer.
+2. Dans le contrôle R4, seules les réservations dont statut = 'confirmee' doivent être additionnées pour chaque jour. Si ce filtre est oublié, les réservations annulées compteraient encore dans la capacité et Mme Hanta pourrait voir une demande refusée à tort.
+3. Un ordre fixe garantit que le même problème affiche toujours un seul message prévisible, celui de la première règle échouée. Par exemple, avec un nom vide et une date invalide, R1 est vérifiée avant R2 : seul le message R1 s'affiche.
 
 ### Niveau 2
 
