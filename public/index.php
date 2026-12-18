@@ -34,6 +34,47 @@ Flight::route('POST /reserver', function () {
     $dateJour = (string) ($_POST['date_jour'] ?? '');
 
     $pdo = Database::connexion();
+    $nombreCaracteres = preg_match_all('/./us', $saisie['client'], $caracteres);
+    $couvertsValides = preg_match('/\A[0-9]+\z/', $saisie['couverts']) === 1
+        && (int) $saisie['couverts'] >= 1
+        && (int) $saisie['couverts'] <= 50;
+    $menuRequete = $pdo->prepare('SELECT COUNT(*) FROM menus WHERE code = :code');
+    $menuRequete->execute(['code' => $saisie['menu']]);
+
+    if ($nombreCaracteres === false || $nombreCaracteres < 1 || $nombreCaracteres > 40
+        || !$couvertsValides || (int) $menuRequete->fetchColumn() !== 1) {
+        $message = 'R1 : vérifiez le nom, le menu et le nombre de couverts.';
+        $type = 'erreur';
+    } else {
+        $dateDebutValide = preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $saisie['date_debut']) === 1
+            && checkdate(
+                (int) substr($saisie['date_debut'], 5, 2),
+                (int) substr($saisie['date_debut'], 8, 2),
+                (int) substr($saisie['date_debut'], 0, 4)
+            );
+        $dateFinValide = preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $saisie['date_fin']) === 1
+            && checkdate(
+                (int) substr($saisie['date_fin'], 5, 2),
+                (int) substr($saisie['date_fin'], 8, 2),
+                (int) substr($saisie['date_fin'], 0, 4)
+            );
+
+        if (!$dateDebutValide || !$dateFinValide) {
+            $message = 'R2 : les dates doivent être valides au format AAAA-MM-JJ.';
+            $type = 'erreur';
+        } else {
+            $debut = new DateTimeImmutable($saisie['date_debut']);
+            $fin = new DateTimeImmutable($saisie['date_fin']);
+            $duree = (int) $debut->diff($fin)->format('%r%a') + 1;
+
+            if ($duree < 1 || $duree > 5) {
+                $message = 'R2 : la fin doit être le même jour ou après le début, pour 5 jours maximum.';
+                $type = 'erreur';
+            }
+        }
+    }
+
+    if (!isset($message)) {
     $requete = $pdo->prepare(
         "INSERT INTO reservations
             (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
@@ -48,13 +89,17 @@ Flight::route('POST /reserver', function () {
         'date_fin' => $saisie['date_fin'],
         'date_reservation' => $dateJour,
     ]);
+        $message = 'Réservation enregistrée.';
+        $type = 'succes';
+        $saisie = [];
+    }
 
     Flight::render('accueil', [
         'reservations' => $pdo->query('SELECT * FROM reservations ORDER BY date_debut, id')->fetchAll(),
         'menus' => $pdo->query('SELECT code, libelle, prix FROM menus ORDER BY prix')->fetchAll(),
-        'message' => 'Réservation enregistrée.',
-        'type' => 'succes',
-        'saisie' => [],
+        'message' => $message,
+        'type' => $type,
+        'saisie' => $saisie,
         'dateJour' => $dateJour,
     ]);
 });
